@@ -6,3 +6,8 @@ data/snapshots/
 data/logs/
 reports/
 .pytest_cache/
+
+# PyInstaller build artifacts
+dist/
+build/
+*.spec
