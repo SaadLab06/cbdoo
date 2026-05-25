@@ -7,7 +7,7 @@ dimension_sets = [
 ]
 # Paste your Clarity project dashboard URL here for deep links, e.g.
 # https://clarity.microsoft.com/projects/view/<projectId>/dashboard
-dashboard_url = ""
+dashboard_url = "https://clarity.microsoft.com/projects/view/wt0qqg5zud/dashboard"
 
 [weights]
 script_errors = 5
