@@ -1,0 +1,61 @@
+.issue-row {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 var(--space-2);
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+  transition: background 100ms ease;
+}
+
+.issue-row:hover {
+  background: var(--bg-surface-2);
+}
+
+.issue-row--selected {
+  background: color-mix(in srgb, var(--accent-primary) 8%, transparent);
+}
+
+.issue-row__url {
+  flex: 1;
+  font-family: 'Fira Code', monospace;
+  font-size: var(--text-base);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.issue-row__count {
+  width: 60px;
+  text-align: right;
+  font-family: 'Fira Code', monospace;
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  padding-right: var(--space-2);
+}
+
+.issue-row__bar {
+  width: 160px;
+  flex-shrink: 0;
+}
+
+.issue-row__sessions {
+  width: 60px;
+  text-align: right;
+  font-family: 'Fira Code', monospace;
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.issue-table-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  opacity: 0.7;
+}

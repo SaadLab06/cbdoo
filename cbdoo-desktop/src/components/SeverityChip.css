@@ -1,0 +1,30 @@
+.severity-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+  border: 1px solid;
+  white-space: nowrap;
+}
+
+.severity-chip--ok {
+  background: color-mix(in srgb, var(--sev-ok) 15%, transparent);
+  border-color: var(--sev-ok);
+  color: var(--sev-ok);
+}
+
+.severity-chip--warn {
+  background: color-mix(in srgb, var(--sev-warn) 15%, transparent);
+  border-color: var(--sev-warn);
+  color: var(--sev-warn);
+}
+
+.severity-chip--crit {
+  background: color-mix(in srgb, var(--sev-crit) 15%, transparent);
+  border-color: var(--sev-crit);
+  color: var(--sev-crit);
+}

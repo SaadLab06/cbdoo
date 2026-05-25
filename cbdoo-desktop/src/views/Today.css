@@ -1,0 +1,8 @@
+.today {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  padding: var(--space-3);
+  gap: var(--space-3);
+}

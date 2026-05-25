@@ -11,3 +11,9 @@ reports/
 dist/
 build/
 *.spec
+
+# Desktop / Node / Rust
+node_modules/
+target/
+cbdoo-desktop/dist/
+cbdoo-desktop/src-tauri/binaries/*.exe

@@ -1,0 +1,115 @@
+.detail-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--space-3);
+  gap: var(--space-3);
+}
+
+.detail-pane--empty {
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  color: var(--text-secondary);
+}
+
+.detail-pane__empty-icon {
+  opacity: 0.4;
+}
+
+.detail-pane__empty-text {
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+}
+
+.detail-pane__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.detail-pane__url {
+  font-family: 'Fira Code', monospace;
+  font-size: var(--text-md);
+  color: var(--text-primary);
+  line-height: var(--lh-snug);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-all;
+}
+
+.detail-pane__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.detail-pane__stats {
+  display: flex;
+  gap: var(--space-4);
+  font-family: 'Fira Code', monospace;
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+}
+
+.detail-pane__webview-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 280px;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-lg);
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.detail-pane__video-icon {
+  opacity: 0.5;
+}
+
+.detail-pane__placeholder-title {
+  font-size: var(--text-base);
+  font-weight: 500;
+}
+
+.detail-pane__placeholder-sub {
+  font-size: var(--text-sm);
+  opacity: 0.7;
+}
+
+.detail-pane__issue-table {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.detail-pane__issue-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--row-height);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+}
+
+.detail-pane__issue-row:hover {
+  background: var(--bg-surface-2);
+}
+
+.detail-pane__issue-label {
+  flex: 1;
+  font-size: var(--text-base);
+}
+
+.detail-pane__issue-count,
+.detail-pane__issue-sessions {
+  width: 60px;
+  text-align: right;
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+}

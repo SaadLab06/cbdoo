@@ -1,0 +1,33 @@
+.percent-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 60px;
+}
+
+.percent-bar__track {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-surface-2);
+  overflow: hidden;
+}
+
+.percent-bar__fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 300ms ease;
+}
+
+.percent-bar__fill--ok   { background: var(--sev-ok); }
+.percent-bar__fill--warn { background: var(--sev-warn); }
+.percent-bar__fill--crit { background: var(--sev-crit); }
+
+.percent-bar__label {
+  font-family: 'Fira Code', monospace;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  min-width: 40px;
+  text-align: right;
+}
