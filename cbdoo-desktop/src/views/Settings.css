@@ -117,3 +117,59 @@
   color: var(--sev-ok);
   font-size: var(--text-base);
 }
+
+/* ── Clarity data-dir section ───────────────────────────────────────── */
+
+.settings__section {
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.settings__section-title {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.settings__section-desc {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  margin: 0;
+  line-height: var(--lh-normal);
+}
+
+.settings__section-desc--small {
+  opacity: 0.8;
+}
+
+.settings__data-dir {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.settings__data-dir-path {
+  flex: 1;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: all;
+}
+
+.settings__data-dir-icon {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  opacity: 0.6;
+}

@@ -113,3 +113,134 @@
   font-size: var(--text-base);
   color: var(--text-secondary);
 }
+
+/* ── WebView region ─────────────────────────────────────────────────── */
+
+.detail-pane__webview-region {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 280px;
+  min-height: 200px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.detail-pane__webview-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 40px;
+  padding: 0 var(--space-3);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.detail-pane__webview-title {
+  flex: 1;
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.detail-pane__video-icon {
+  color: var(--accent-primary);
+  flex-shrink: 0;
+}
+
+.detail-pane__fullscreen-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+  flex-shrink: 0;
+}
+
+.detail-pane__fullscreen-btn:hover {
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+}
+
+/* Pending visited-URL filter hint bar */
+.detail-pane__filter-hint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  background: color-mix(in srgb, var(--sev-warn) 12%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--sev-warn) 30%, transparent);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.detail-pane__filter-hint-text {
+  flex: 1;
+  line-height: var(--lh-snug);
+}
+
+.detail-pane__copy-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 120ms ease;
+}
+
+.detail-pane__copy-btn:hover {
+  background: var(--bg-surface-2);
+}
+
+/* The empty div that the native WebView2 child floats over */
+.detail-pane__webview-slot {
+  flex: 1;
+  min-height: 0;
+  background: var(--bg-surface-2);
+}
+
+/* Stack trace placeholder row */
+.detail-pane__trace-placeholder {
+  padding: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  opacity: 0.7;
+  border-top: 1px solid var(--border);
+  margin-top: auto;
+}
+
+/* ── Fullscreen mode ────────────────────────────────────────────────── */
+
+.detail-pane--fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: var(--bg-primary);
+  padding: var(--space-3);
+  overflow: hidden;
+}
+
+.detail-pane--fullscreen .detail-pane__webview-region {
+  flex: 1;
+  min-height: 0;
+}
+
+.detail-pane--fullscreen .detail-pane__header,
+.detail-pane--fullscreen .detail-pane__issue-table,
+.detail-pane--fullscreen .detail-pane__trace-placeholder {
+  display: none;
+}

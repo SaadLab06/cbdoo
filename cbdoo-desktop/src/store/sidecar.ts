@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import type { ReportData, QuotaInfo, SnapshotMeta } from "./types";
+import type { IssueType } from "../lib/clarityUrl";
 
 interface SidecarState {
   report: ReportData | null;
@@ -8,6 +9,9 @@ interface SidecarState {
   snapshots: SnapshotMeta[] | null;
   selectedPage: string | null;
   selectedIssue: string | null;
+  selectedIssueType: IssueType | null;
+  projectId: string | null;
+  clarityFullscreen: boolean;
   loading: boolean;
   error: string | null;
   lastFetch: string | null;
@@ -15,16 +19,22 @@ interface SidecarState {
   refresh: () => Promise<void>;
   refreshQuota: () => Promise<void>;
   listSnapshots: () => Promise<void>;
+  fetchProjectId: () => Promise<void>;
   selectPage: (url: string | null) => void;
   selectIssue: (key: string | null) => void;
+  selectIssueType: (type: IssueType | null) => void;
+  setClarityFullscreen: (val: boolean) => void;
 }
 
-export const useSidecarStore = create<SidecarState>((set, _get) => ({
+export const useSidecarStore = create<SidecarState>((set, get) => ({
   report: null,
   quota: null,
   snapshots: null,
   selectedPage: null,
   selectedIssue: null,
+  selectedIssueType: null,
+  projectId: null,
+  clarityFullscreen: false,
   loading: false,
   error: null,
   lastFetch: null,
@@ -63,6 +73,34 @@ export const useSidecarStore = create<SidecarState>((set, _get) => ({
     }
   },
 
+  fetchProjectId: async () => {
+    try {
+      // Prefer extracting from an already-loaded report's dashboard_url
+      const report = get().report;
+      if (report?.dashboard_url) {
+        const match = report.dashboard_url.match(/\/projects\/view\/([^/]+)\//);
+        if (match) {
+          set({ projectId: match[1] });
+          return;
+        }
+      }
+      // Fallback: ask sidecar for config which contains dashboard_url
+      const config = await invoke<{ dashboard_url?: string }>("sidecar_call", {
+        cmd: { cmd: "get_config" },
+      });
+      if (config?.dashboard_url) {
+        const match = config.dashboard_url.match(/\/projects\/view\/([^/]+)\//);
+        if (match) {
+          set({ projectId: match[1] });
+        }
+      }
+    } catch {
+      // non-fatal — projectId stays null
+    }
+  },
+
   selectPage: (url) => set({ selectedPage: url }),
   selectIssue: (key) => set({ selectedIssue: key }),
+  selectIssueType: (type) => set({ selectedIssueType: type }),
+  setClarityFullscreen: (val) => set({ clarityFullscreen: val }),
 }));
