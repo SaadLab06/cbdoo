@@ -10,22 +10,68 @@ use tauri_plugin_shell::ShellExt;
 use tauri_plugin_shell::process::CommandEvent;
 
 // ---------------------------------------------------------------------------
+// App-config dir helper
+// ---------------------------------------------------------------------------
+
+/// Returns <config_dir>/cbdoo-clarity  (e.g. %APPDATA%\cbdoo-clarity on Windows).
+fn app_config_dir() -> std::path::PathBuf {
+    dirs::config_dir()
+        .unwrap_or_else(|| std::path::PathBuf::from("."))
+        .join("cbdoo-clarity")
+}
+
+/// Path to the persistent data-dir override file.
+fn override_file_path() -> std::path::PathBuf {
+    app_config_dir().join("data_dir.txt")
+}
+
+// ---------------------------------------------------------------------------
 // Data directory helpers
 // ---------------------------------------------------------------------------
 
 /// Resolve the data directory to inject as CBDOO_DATA_DIR for the sidecar.
-/// Debug builds: project root (two levels above CARGO_MANIFEST_DIR).
-/// Release builds: %APPDATA%/cbdoo-clarity (created if absent).
+///
+/// Priority order:
+/// 1. `CBDOO_DATA_DIR` env var on the parent process — wins if set.
+/// 2. Persistent override file at `<config_dir>/cbdoo-clarity/data_dir.txt`.
+///    If the file exists, read it; trim whitespace; ignore if path absent on disk.
+/// 3. `cfg!(debug_assertions)` → project root (two levels above CARGO_MANIFEST_DIR).
+/// 4. `dirs::data_dir().join("cbdoo-clarity")` — release default.
 fn resolve_data_dir() -> std::path::PathBuf {
+    // 1. Env var
+    if let Ok(val) = std::env::var("CBDOO_DATA_DIR") {
+        let p = std::path::PathBuf::from(val.trim());
+        if p.is_dir() {
+            return p;
+        }
+    }
+
+    // 2. Persistent override file
+    let override_path = override_file_path();
+    if override_path.exists() {
+        if let Ok(contents) = std::fs::read_to_string(&override_path) {
+            let trimmed = contents.trim().to_string();
+            if !trimmed.is_empty() {
+                let p = std::path::PathBuf::from(&trimmed);
+                if p.is_dir() {
+                    return p;
+                }
+            }
+        }
+    }
+
+    // 3. Debug build → project root
     #[cfg(debug_assertions)]
     {
-        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        return std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .parent()
             .unwrap()
             .parent()
             .unwrap()
-            .to_path_buf()
+            .to_path_buf();
     }
+
+    // 4. Release default
     #[cfg(not(debug_assertions))]
     {
         let dir = dirs::data_dir()
@@ -48,6 +94,62 @@ pub fn clarity_webview_data_dir() -> std::path::PathBuf {
         .join("Clarity");
     let _ = std::fs::create_dir_all(&dir);
     dir
+}
+
+// ---------------------------------------------------------------------------
+// Data-dir Tauri commands
+// ---------------------------------------------------------------------------
+
+/// Return the currently resolved data directory path.
+#[tauri::command]
+fn get_data_dir() -> Result<String, String> {
+    Ok(resolve_data_dir().to_string_lossy().into_owned())
+}
+
+/// Persist a user-chosen data directory.
+///
+/// Validation: the path must exist, be a directory, and contain either
+/// `data/snapshots/` or `config.toml`.
+#[tauri::command]
+fn set_data_dir(path: String) -> Result<(), String> {
+    let p = std::path::PathBuf::from(path.trim());
+
+    if !p.exists() {
+        return Err(format!("Path does not exist: {}", p.display()));
+    }
+    if !p.is_dir() {
+        return Err(format!("Path is not a directory: {}", p.display()));
+    }
+
+    let has_snapshots = p.join("data").join("snapshots").is_dir();
+    let has_config = p.join("config.toml").is_file();
+
+    if !has_snapshots && !has_config {
+        return Err(
+            "Directory must contain data/snapshots/ or config.toml — \
+             point this at your cbdoo project root.".to_string(),
+        );
+    }
+
+    let config_dir = app_config_dir();
+    std::fs::create_dir_all(&config_dir)
+        .map_err(|e| format!("Failed to create config dir: {e}"))?;
+
+    std::fs::write(override_file_path(), format!("{}\n", p.to_string_lossy()))
+        .map_err(|e| format!("Failed to write override file: {e}"))?;
+
+    Ok(())
+}
+
+/// Remove the persistent data-dir override so the app falls back to defaults.
+#[tauri::command]
+fn clear_data_dir_override() -> Result<(), String> {
+    let override_path = override_file_path();
+    if override_path.exists() {
+        std::fs::remove_file(&override_path)
+            .map_err(|e| format!("Failed to remove override file: {e}"))?;
+    }
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------
@@ -289,6 +391,7 @@ pub fn run() {
         .manage(Mutex::new(ClarityWebviewState::new()))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             sidecar_call,
             clarity_show,
@@ -296,6 +399,9 @@ pub fn run() {
             clarity_navigate,
             clarity_set_bounds,
             data_dir_path,
+            get_data_dir,
+            set_data_dir,
+            clear_data_dir_override,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

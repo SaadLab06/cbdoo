@@ -5,6 +5,7 @@ import { useSidecarStore } from "../store/sidecar";
 import type { PageRow } from "../store/types";
 import "./PriorityList.css";
 
+
 const ROW_HEIGHT = 40;
 
 interface ExtraRowProps {
@@ -67,6 +68,7 @@ export function PriorityList() {
   const report = useSidecarStore((s) => s.report);
   const selectedPage = useSidecarStore((s) => s.selectedPage);
   const selectPage = useSidecarStore((s) => s.selectPage);
+  const setActiveSection = useSidecarStore((s) => s.setActiveSection);
 
   const pages = report?.worst_pages ?? [];
   const [height, setHeight] = useState(300);
@@ -99,6 +101,18 @@ export function PriorityList() {
       <div className="priority-list priority-list--empty">
         <span className="priority-list__empty-text">
           No data — click Refresh to fetch today's report
+        </span>
+        <span className="priority-list__empty-hint">
+          Or{" "}
+          <strong>set your data directory</strong> if your snapshots live
+          elsewhere →{" "}
+          <button
+            type="button"
+            className="priority-list__settings-link"
+            onClick={() => setActiveSection("settings")}
+          >
+            Open Settings
+          </button>
         </span>
       </div>
     );

@@ -74,3 +74,21 @@ def test_update_config_blocks_javascript_url(tmp_path, monkeypatch):
                              "clarity_token": "t",
                              "dashboard_url": "javascript:alert(1)"})
     assert "error" in result
+
+
+def test_load_snapshot_not_found_includes_searched_dir(tmp_path, monkeypatch):
+    """NOT_FOUND responses must include searched_dir so the user can debug."""
+    monkeypatch.setenv("CBDOO_DATA_DIR", str(tmp_path))
+    result = handle_command({"cmd": "load_snapshot", "date": "2000-01-01"})
+    assert result["error_code"] == "NOT_FOUND"
+    assert "searched_dir" in result
+    assert "snapshots" in result["searched_dir"]
+
+
+def test_get_report_data_not_found_includes_searched_dir(tmp_path, monkeypatch):
+    """get_report_data NOT_FOUND must also include searched_dir."""
+    monkeypatch.setenv("CBDOO_DATA_DIR", str(tmp_path))
+    result = handle_command({"cmd": "get_report_data", "date": "2000-01-01"})
+    assert result["error_code"] == "NOT_FOUND"
+    assert "searched_dir" in result
+    assert "snapshots" in result["searched_dir"]

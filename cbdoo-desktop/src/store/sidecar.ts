@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import type { ReportData, QuotaInfo, SnapshotMeta } from "./types";
 import type { IssueType } from "../lib/clarityUrl";
+import type { NavSection } from "../components/SideNav";
 
 interface SidecarState {
   report: ReportData | null;
@@ -15,6 +16,7 @@ interface SidecarState {
   loading: boolean;
   error: string | null;
   lastFetch: string | null;
+  activeSection: NavSection;
 
   refresh: () => Promise<void>;
   refreshQuota: () => Promise<void>;
@@ -24,6 +26,7 @@ interface SidecarState {
   selectIssue: (key: string | null) => void;
   selectIssueType: (type: IssueType | null) => void;
   setClarityFullscreen: (val: boolean) => void;
+  setActiveSection: (section: NavSection) => void;
 }
 
 export const useSidecarStore = create<SidecarState>((set, get) => ({
@@ -38,6 +41,7 @@ export const useSidecarStore = create<SidecarState>((set, get) => ({
   loading: false,
   error: null,
   lastFetch: null,
+  activeSection: "today" as NavSection,
 
   refresh: async () => {
     set({ loading: true, error: null });
@@ -103,4 +107,5 @@ export const useSidecarStore = create<SidecarState>((set, get) => ({
   selectIssue: (key) => set({ selectedIssue: key }),
   selectIssueType: (type) => set({ selectedIssueType: type }),
   setClarityFullscreen: (val) => set({ clarityFullscreen: val }),
+  setActiveSection: (section) => set({ activeSection: section }),
 }));

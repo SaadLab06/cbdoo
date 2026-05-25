@@ -62,7 +62,11 @@ def _load_snapshot(args: dict) -> dict:
     d = args.get("date") or date.today().isoformat()
     p = _state_dir() / "data" / "snapshots" / f"{d}.json"
     if not p.exists():
-        return {"error": f"No snapshot for {d}", "error_code": "NOT_FOUND"}
+        return {
+            "error": f"No snapshot for {d}",
+            "error_code": "NOT_FOUND",
+            "searched_dir": str(_state_dir() / "data" / "snapshots"),
+        }
     raw = json.loads(p.read_text(encoding="utf-8"))
     cfg = load_config()
     metrics = normalize(raw, cfg.dimension_sets[0] if cfg.dimension_sets else ["URL"])
@@ -87,7 +91,11 @@ def _get_report_data(args: dict) -> dict:
     d_str = args.get("date") or _date.today().isoformat()
     p = _state_dir() / "data" / "snapshots" / f"{d_str}.json"
     if not p.exists():
-        return {"error": f"No snapshot for {d_str}", "error_code": "NOT_FOUND"}
+        return {
+            "error": f"No snapshot for {d_str}",
+            "error_code": "NOT_FOUND",
+            "searched_dir": str(_state_dir() / "data" / "snapshots"),
+        }
     raw = json.loads(p.read_text(encoding="utf-8"))
     # load_config looks for config.toml relative to cwd; honor CBDOO_DATA_DIR by chdir for the call.
     prev_cwd = Path.cwd()

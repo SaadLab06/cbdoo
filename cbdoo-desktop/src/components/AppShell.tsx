@@ -1,17 +1,18 @@
-import { useState } from "react";
-import { SideNav, NavSection } from "./SideNav";
+import { SideNav } from "./SideNav";
 import { StatusBar } from "./StatusBar";
 import { SplitPane } from "./SplitPane";
 import { Today } from "../views/Today";
 import { DetailPane } from "../views/DetailPane";
 import { Settings } from "../views/Settings";
+import { useSidecarStore } from "../store/sidecar";
 import "./AppShell.css";
 
 export function AppShell() {
-  const [section, setSection] = useState<NavSection>("today");
+  const activeSection = useSidecarStore((s) => s.activeSection);
+  const setActiveSection = useSidecarStore((s) => s.setActiveSection);
 
   const leftContent =
-    section === "settings" ? <Settings /> : <Today />;
+    activeSection === "settings" ? <Settings /> : <Today />;
 
   const rightContent = <DetailPane />;
 
@@ -19,7 +20,7 @@ export function AppShell() {
     <div className="app-shell">
       <StatusBar />
       <div className="app-shell__body">
-        <SideNav active={section} onNavigate={setSection} />
+        <SideNav active={activeSection} onNavigate={setActiveSection} />
         <main className="app-shell__content">
           <SplitPane left={leftContent} right={rightContent} />
         </main>

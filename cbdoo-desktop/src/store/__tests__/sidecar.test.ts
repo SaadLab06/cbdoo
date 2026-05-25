@@ -103,4 +103,16 @@ describe("useSidecarStore", () => {
     useSidecarStore.getState().selectIssue("script_errors");
     expect(useSidecarStore.getState().selectedIssue).toBe("script_errors");
   });
+
+  it("activeSection starts as 'today'", () => {
+    expect(useSidecarStore.getState().activeSection).toBe("today");
+  });
+
+  it("setActiveSection() updates activeSection", () => {
+    useSidecarStore.getState().setActiveSection("settings");
+    expect(useSidecarStore.getState().activeSection).toBe("settings");
+
+    useSidecarStore.getState().setActiveSection("today");
+    expect(useSidecarStore.getState().activeSection).toBe("today");
+  });
 });

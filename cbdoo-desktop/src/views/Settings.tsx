@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Eye, EyeOff, FolderOpen } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
+import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { useSidecarStore } from "../store/sidecar";
 import "./Settings.css";
 
@@ -13,13 +14,51 @@ export function Settings() {
   const [error, setError] = useState<string | null>(null);
   const [clarityDataDir, setClarityDataDir] = useState<string | null>(null);
 
+  // Data-dir section state
+  const [dataDir, setDataDir] = useState<string>("");
+  const [dataDirError, setDataDirError] = useState<string | null>(null);
+
   const refresh = useSidecarStore((s) => s.refresh);
 
   useEffect(() => {
     invoke<string>("data_dir_path")
       .then((p) => setClarityDataDir(p))
       .catch(() => {});
+
+    invoke<string>("get_data_dir")
+      .then((p) => setDataDir(p))
+      .catch(() => {});
   }, []);
+
+  async function handleChangeDataDir() {
+    setDataDirError(null);
+    try {
+      const selected = await openDialog({ directory: true, multiple: false });
+      if (!selected) return; // user cancelled
+      const chosenPath = typeof selected === "string" ? selected : selected;
+      await invoke("set_data_dir", { path: chosenPath });
+      setDataDir(chosenPath);
+      setToast("Data directory updated. Click Refresh to reload.");
+      await refresh();
+      setTimeout(() => setToast(null), 4000);
+    } catch (e) {
+      setDataDirError(String(e));
+    }
+  }
+
+  async function handleUseDefaults() {
+    setDataDirError(null);
+    try {
+      await invoke("clear_data_dir_override");
+      const resolved = await invoke<string>("get_data_dir");
+      setDataDir(resolved);
+      setToast("Restored default data directory.");
+      await refresh();
+      setTimeout(() => setToast(null), 4000);
+    } catch (e) {
+      setDataDirError(String(e));
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -47,6 +86,43 @@ export function Settings() {
   return (
     <div className="settings">
       <h2 className="settings__title">Settings</h2>
+
+      {/* ── Data directory ─────────────────────────────────────────── */}
+      <div className="settings__section settings__section--top">
+        <h3 className="settings__section-title">Data directory</h3>
+        <p className="settings__section-desc">
+          Point this at your cbdoo project root (the folder containing{" "}
+          <code>data/snapshots/</code> and <code>config.toml</code>).
+        </p>
+        <div className="settings__data-dir-row">
+          <input
+            className="settings__input settings__input--readonly"
+            type="text"
+            readOnly
+            value={dataDir}
+            aria-label="Current data directory"
+          />
+          <button
+            type="button"
+            className="settings__btn"
+            onClick={handleChangeDataDir}
+          >
+            Change…
+          </button>
+          <button
+            type="button"
+            className="settings__btn settings__btn--ghost"
+            onClick={handleUseDefaults}
+          >
+            Use defaults
+          </button>
+        </div>
+        {dataDirError && (
+          <div className="settings__error">{dataDirError}</div>
+        )}
+      </div>
+
+      {/* ── Clarity API token / Dashboard URL ──────────────────────── */}
       <form className="settings__form" onSubmit={handleSubmit}>
         <div className="settings__field">
           <label className="settings__label" htmlFor="clarity-token">
