@@ -1,0 +1,21 @@
+[
+  {"metricName": "Traffic", "information": [
+    {"URL": "/checkout", "totalSessionCount": "200"},
+    {"URL": "/home", "totalSessionCount": "1500"},
+    {"URL": "/product/widget", "totalSessionCount": "640"}
+  ]},
+  {"metricName": "ScriptErrorCount", "information": [
+    {"URL": "/checkout", "scriptErrorCount": "11"},
+    {"URL": "/product/widget", "scriptErrorCount": "3"}
+  ]},
+  {"metricName": "DeadClickCount", "information": [
+    {"URL": "/checkout", "deadClickCount": "27"},
+    {"URL": "/home", "deadClickCount": "4"}
+  ]},
+  {"metricName": "RageClickCount", "information": [
+    {"URL": "/checkout", "rageClickCount": "15"}
+  ]},
+  {"metricName": "QuickbackClick", "information": [
+    {"URL": "/product/widget", "quickbackClick": "33"}
+  ]}
+]
