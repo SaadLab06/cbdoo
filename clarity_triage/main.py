@@ -1,0 +1,89 @@
+# clarity_triage/main.py
+import argparse
+import json
+import sys
+from datetime import date
+from pathlib import Path
+
+from .config import load_config
+from .clarity_api import fetch_insights, ClarityAPIError
+from .normalize import normalize
+from .storage import save_snapshot, load_baseline
+from .analyze import detect_anomalies
+from .report import build_report_data, write_reports
+
+
+def _log(base_dir, msg):
+    logs = Path(base_dir) / "data" / "logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    with open(logs / "run.log", "a", encoding="utf-8") as f:
+        f.write(f"{date.today().isoformat()} {msg}\n")
+    print(msg)
+
+
+def run(*, use_fixture=False, base_dir=".", config_path="config.toml"):
+    base = Path(base_dir)
+    cfg = load_config(config_path)
+    run_date = date.today()
+    primary_dims = cfg.dimension_sets[0] if cfg.dimension_sets else ["URL"]
+
+    # 1. Acquire raw data
+    if use_fixture:
+        fixture = base / "data" / "fixtures" / "sample_response.json"
+        raw = json.loads(fixture.read_text(encoding="utf-8"))
+        _log(base, "Loaded fixture (no API call).")
+    else:
+        # Fetch primary request; merge any extra dimension sets into one combined list.
+        raw = []
+        for dims in cfg.dimension_sets:
+            raw.extend(fetch_insights(cfg.token, cfg.num_days, dims))
+        # 2. Persist snapshot FIRST (before analysis), so data is never lost.
+        save_snapshot(base / "data" / "snapshots", run_date, raw)
+        _log(base, f"Fetched {len(cfg.dimension_sets)} request(s), snapshot saved.")
+
+    # 3. Normalize by primary dimension (URL)
+    metrics = normalize(raw, primary_dims)
+
+    # 4. Baseline + anomalies
+    baseline = load_baseline(base / "data" / "snapshots", before=run_date,
+                             days=cfg.baseline_days, dimensions=primary_dims)
+    anomalies = detect_anomalies(metrics, baseline,
+                                 spike_multiplier=cfg.spike_multiplier,
+                                 spike_floor=cfg.spike_floor)
+
+    # 5. Render
+    data = build_report_data(run_date, metrics, cfg.weights, anomalies,
+                             dashboard_url=cfg.dashboard_url, top_n=cfg.top_n)
+    md, html = write_reports(base / "reports", data)
+    _log(base, f"Report written: {md}")
+    return md, html
+
+
+def capture_fixture(*, base_dir=".", config_path="config.toml"):
+    base = Path(base_dir)
+    cfg = load_config(config_path)
+    dims = cfg.dimension_sets[0] if cfg.dimension_sets else ["URL"]
+    raw = fetch_insights(cfg.token, cfg.num_days, dims)
+    out = base / "data" / "fixtures" / "sample_response.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(raw, indent=2), encoding="utf-8")
+    print(f"Fixture saved to {out} (spent 1 API request).")
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description="Clarity triage automation")
+    p.add_argument("--use-fixture", action="store_true", help="Run offline using saved fixture (no quota).")
+    p.add_argument("--capture-fixture", action="store_true", help="Make ONE real API call and save a fixture.")
+    args = p.parse_args(argv)
+    try:
+        if args.capture_fixture:
+            capture_fixture()
+        else:
+            run(use_fixture=args.use_fixture)
+    except ClarityAPIError as e:
+        print(f"ERROR: {e}", file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
