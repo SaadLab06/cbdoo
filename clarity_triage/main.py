@@ -1,4 +1,4 @@
-# clarity_triage/main.py
+﻿# clarity_triage/main.py
 import argparse
 import json
 import sys
@@ -33,13 +33,20 @@ def run(*, use_fixture=False, base_dir=".", config_path="config.toml"):
         raw = json.loads(fixture.read_text(encoding="utf-8"))
         _log(base, "Loaded fixture (no API call).")
     else:
-        # Fetch primary request; merge any extra dimension sets into one combined list.
-        raw = []
-        for dims in cfg.dimension_sets:
-            raw.extend(fetch_insights(cfg.token, cfg.num_days, dims))
-        # 2. Persist snapshot FIRST (before analysis), so data is never lost.
+        # Only the primary dimension set is fetched today: the report is URL-level.
+        # Device/Browser breakdowns are future work; fetching extra sets would waste
+        # quota and corrupt URL-keyed normalization.
+        primary = cfg.dimension_sets[0] if cfg.dimension_sets else ["URL"]
+        try:
+            raw = fetch_insights(cfg.token, cfg.num_days, primary)
+        except ClarityAPIError as e:
+            _log(base, f"Fetch failed: {e}. Previous report left intact.")
+            raise
+        if not raw:
+            _log(base, "Clarity returned no data; aborting (previous report left intact).")
+            raise ClarityAPIError("No data returned from Clarity API")
         save_snapshot(base / "data" / "snapshots", run_date, raw)
-        _log(base, f"Fetched {len(cfg.dimension_sets)} request(s), snapshot saved.")
+        _log(base, "Fetched primary dimension set; snapshot saved.")
 
     # 3. Normalize by primary dimension (URL)
     metrics = normalize(raw, primary_dims)

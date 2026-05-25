@@ -1,4 +1,4 @@
-# tests/test_normalize.py
+﻿# tests/test_normalize.py
 from clarity_triage.normalize import normalize, to_number
 
 
@@ -30,3 +30,15 @@ def test_normalize_joins_metrics_by_url():
     # Missing metrics default to 0
     assert result[("/home",)]["dead_clicks"] == 0.0
     assert result[("/home",)]["sessions"] == 500.0
+
+
+def test_metric_row_with_session_count_not_mistaken_for_metric():
+    raw = [
+        {"metricName": "Traffic", "information": [{"URL": "/x", "totalSessionCount": "1000"}]},
+        {"metricName": "DeadClickCount", "information": [
+            {"URL": "/x", "totalSessionCount": "1000", "deadClickCount": "7"},
+        ]},
+    ]
+    result = normalize(raw, ["URL"])
+    assert result[("/x",)]["sessions"] == 1000.0
+    assert result[("/x",)]["dead_clicks"] == 7.0

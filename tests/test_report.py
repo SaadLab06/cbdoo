@@ -1,4 +1,4 @@
-# tests/test_report.py
+﻿# tests/test_report.py
 from datetime import date
 from clarity_triage.report import build_report_data, render_markdown
 
@@ -38,3 +38,12 @@ def test_render_markdown_contains_key_sections():
     assert "/checkout" in md
     assert "What changed" in md
     assert "Script errors" in md
+
+
+def test_dashboard_url_blocks_javascript_scheme():
+    from clarity_triage.report import build_report_data
+    from datetime import date
+    data = build_report_data(date(2026, 5, 25), {}, {},
+                             {"has_baseline": False, "spikes": [], "new_errors": []},
+                             dashboard_url="javascript:alert(1)", top_n=5)
+    assert data["dashboard_url"] == ""

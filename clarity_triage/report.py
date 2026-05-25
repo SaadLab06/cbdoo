@@ -1,12 +1,20 @@
-# clarity_triage/report.py
+﻿# clarity_triage/report.py
 from datetime import date as date_cls
 from pathlib import Path
+from urllib.parse import urlparse
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from .analyze import rank_pages
 
 _TEMPLATES = Path(__file__).parent / "templates"
+
+
+def _safe_url(url: str) -> str:
+    if not url:
+        return ""
+    scheme = urlparse(url).scheme.lower()
+    return url if scheme in ("http", "https", "") else ""
 
 
 def _page_label(key: tuple) -> str:
@@ -29,7 +37,7 @@ def build_report_data(run_date, metrics_by_url, weights, anomalies, *, dashboard
         r["label"] = _page_label(r["key"])
     return {
         "date": run_date.isoformat() if isinstance(run_date, date_cls) else str(run_date),
-        "dashboard_url": dashboard_url,
+        "dashboard_url": _safe_url(dashboard_url),
         "total_sessions": int(sum(m.get("sessions", 0) for m in metrics_by_url.values())),
         "worst_pages": ranked[:top_n],
         "script_errors": _top_by_metric(metrics_by_url, "script_errors", top_n),
@@ -45,21 +53,21 @@ def build_report_data(run_date, metrics_by_url, weights, anomalies, *, dashboard
 
 
 def render_markdown(data: dict) -> str:
-    lines = [f"# Clarity Triage — {data['date']}", ""]
+    lines = [f"# Clarity Triage \xe2\x80\x94 {data['date']}", ""]
     lines.append(f"**Total sessions:** {data['total_sessions']}")
     lines.append("")
 
     a = data["anomalies"]
-    lines.append("## 🔴 What changed")
+    lines.append("## \xf0\x9f\x94\xb4 What changed")
     if not a["has_baseline"]:
-        lines.append("_No baseline yet — anomaly detection activates after a few daily runs._")
+        lines.append("_No baseline yet \xe2\x80\x94 anomaly detection activates after a few daily runs._")
     elif not a["spikes"] and not a["new_errors"]:
-        lines.append("_No spikes or new script errors vs. baseline. 🎉_")
+        lines.append("_No spikes or new script errors vs. baseline. \xf0\x9f\x8e\x89_")
     else:
         for e in a["new_errors"]:
-            lines.append(f"- 🆕 **NEW script errors** on `{e['label']}` — {int(e['script_errors'])}")
+            lines.append(f"- \xf0\x9f\x86\x95 **NEW script errors** on `{e['label']}` \xe2\x80\x94 {int(e['script_errors'])}")
         for s in a["spikes"]:
-            lines.append(f"- 📈 **{s['metric']}** spike on `{s['label']}` — {int(s['current'])} (baseline {s['baseline']})")
+            lines.append(f"- \xf0\x9f\x93\x88 **{s['metric']}** spike on `{s['label']}` \xe2\x80\x94 {int(s['current'])} (baseline {s['baseline']})")
     lines.append("")
 
     def table(title, rows, value_label):
@@ -73,12 +81,12 @@ def render_markdown(data: dict) -> str:
         out.append("")
         return out
 
-    lines += table("🐞 Script errors", data["script_errors"], "Errors")
-    lines += table("😡 Rage clicks", data["rage_clicks"], "Rage")
-    lines += table("👆 Dead clicks", data["dead_clicks"], "Dead")
-    lines += table("↩️ Quickbacks", data["quickbacks"], "Quickbacks")
+    lines += table("\xf0\x9f\x90\x9e Script errors", data["script_errors"], "Errors")
+    lines += table("\xf0\x9f\x98\xa1 Rage clicks", data["rage_clicks"], "Rage")
+    lines += table("\xf0\x9f\x91\x86 Dead clicks", data["dead_clicks"], "Dead")
+    lines += table("\xe2\x86\xa9\xef\xb8\x8f Quickbacks", data["quickbacks"], "Quickbacks")
 
-    lines += ["## 📊 Worst pages overall", ""]
+    lines += ["## \xf0\x9f\x93\x8a Worst pages overall", ""]
     lines += ["| Page | Score | Rate/100 | Sessions |", "| --- | ---: | ---: | ---: |"]
     for r in data["worst_pages"]:
         lines.append(f"| `{r['label']}` | {r['score']:.0f} | {r['rate_per_100']} | {int(r['metrics'].get('sessions', 0))} |")

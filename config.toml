@@ -1,10 +1,9 @@
 [clarity]
 num_days = 1
-# Each inner list is one API request's dimensions (max 3 each). Keep total requests <= 10/day.
+# Only the first (primary) set is fetched today - the report is URL-level.
+# Device/Browser breakdowns are future work; add sets here when the report renders them.
 dimension_sets = [
   ["URL"],
-  ["URL", "Device"],
-  ["Browser", "OS"],
 ]
 # Paste your Clarity project dashboard URL here for deep links, e.g.
 # https://clarity.microsoft.com/projects/view/<projectId>/dashboard

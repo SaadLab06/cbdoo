@@ -1,4 +1,6 @@
-# clarity_triage/analyze.py
+﻿# clarity_triage/analyze.py
+from statistics import median
+
 SCORED_METRICS = ["script_errors", "error_clicks", "rage_clicks",
                   "dead_clicks", "quickbacks", "excessive_scroll"]
 
@@ -17,8 +19,6 @@ def rank_pages(metrics_by_key: dict, weights: dict) -> list[dict]:
     ranked.sort(key=lambda r: r["score"], reverse=True)
     return ranked
 
-
-from statistics import median
 
 SPIKE_METRICS = ["script_errors", "error_clicks", "rage_clicks",
                  "dead_clicks", "quickbacks", "excessive_scroll"]

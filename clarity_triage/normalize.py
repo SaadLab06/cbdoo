@@ -1,4 +1,4 @@
-# clarity_triage/normalize.py
+﻿# clarity_triage/normalize.py
 """Normalize Clarity API responses into {dim_tuple: {metric: value}}.
 
 NOTE: metricName strings and value-field names are matched loosely (lowercased,
@@ -27,6 +27,17 @@ ALL_METRICS = [
     "excessive_scroll", "script_errors", "error_clicks",
 ]
 
+# Fields that hold session/user counts — never treat as a behaviour metric value.
+SESSION_FIELDS = {"totalsessioncount", "sessioncount", "sessions", "totalbotsessioncount", "distantusercount", "distinctusercount"}
+
+
+def _get_ci(row: dict, key: str):
+    key_l = key.lower()
+    for k, v in row.items():
+        if k.lower() == key_l:
+            return v
+    return None
+
 
 def _key(s: str) -> str:
     return "".join(s.lower().split()).replace("_", "")
@@ -50,17 +61,18 @@ def _dim_value(row: dict, dimension: str) -> str | None:
 
 
 def _extract_value(row: dict, dimensions: list[str]) -> float:
-    """Pick the metric value from a row: the numeric field that isn't a dimension."""
+    """Pick the metric value from a row: the numeric field that isn't a dimension or session field."""
     dim_lower = {d.lower() for d in dimensions}
     for k, v in row.items():
-        if k.lower() in dim_lower:
-            continue
         lk = _key(k)
+        if k.lower() in dim_lower or lk in SESSION_FIELDS:
+            continue
         if "count" in lk or "scroll" in lk or "click" in lk:
             return to_number(v)
-    # Fallback: first non-dimension numeric-looking value
+    # Fallback: first non-dimension, non-session numeric-looking value
     for k, v in row.items():
-        if k.lower() in dim_lower:
+        lk = _key(k)
+        if k.lower() in dim_lower or lk in SESSION_FIELDS:
             continue
         n = to_number(v)
         if n:
@@ -89,9 +101,7 @@ def normalize(raw: list, dimensions: list[str]) -> dict:
                 continue
             metrics = ensure(key_parts)
             if name == "traffic":
-                metrics["sessions"] = to_number(
-                    row.get("totalSessionCount") or row.get("totalSessionCount".lower())
-                )
+                metrics["sessions"] = to_number(_get_ci(row, "totalSessionCount"))
             elif name in METRIC_ALIASES:
                 metrics[METRIC_ALIASES[name]] = _extract_value(row, dimensions)
     return result

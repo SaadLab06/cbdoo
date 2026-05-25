@@ -1,4 +1,4 @@
-# clarity_triage/clarity_api.py
+﻿# clarity_triage/clarity_api.py
 import time
 import requests
 
@@ -41,7 +41,11 @@ def fetch_insights(token, num_days, dimensions, *, session=None, max_retries=3, 
         if resp.status_code == 429:
             raise RateLimitError("Exceeded Clarity daily request limit (10/day)")
         if resp.status_code == 400:
-            raise ClarityAPIError(f"Bad request (400): check dimensions/params {params}")
+            dims = [params[k] for k in params if k.startswith("dimension")]
+            raise ClarityAPIError(
+                f"Bad request (400): check dimension names and numOfDays "
+                f"(numOfDays={params.get('numOfDays')}, dimensions={dims})"
+            )
         last_exc = ClarityAPIError(f"Unexpected status {resp.status_code}")
         time.sleep(2 ** attempt)
 
