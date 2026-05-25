@@ -21,7 +21,7 @@ def _log(base_dir, msg):
     print(msg)
 
 
-def run(*, use_fixture=False, base_dir=".", config_path="config.toml", open_report=False):
+def run(*, use_fixture=False, from_snapshot=False, base_dir=".", config_path="config.toml", open_report=False):
     base = Path(base_dir)
     cfg = load_config(config_path)
     run_date = date.today()
@@ -32,6 +32,12 @@ def run(*, use_fixture=False, base_dir=".", config_path="config.toml", open_repo
         fixture = base / "data" / "fixtures" / "sample_response.json"
         raw = json.loads(fixture.read_text(encoding="utf-8"))
         _log(base, "Loaded fixture (no API call).")
+    elif from_snapshot:
+        snap = base / "data" / "snapshots" / f"{run_date.isoformat()}.json"
+        if not snap.exists():
+            raise ClarityAPIError(f"No snapshot found for {run_date} at {snap}")
+        raw = json.loads(snap.read_text(encoding="utf-8"))
+        _log(base, f"Loaded snapshot {snap.name} (no API call, re-render).")
     else:
         # Only the primary dimension set is fetched today: the report is URL-level.
         # Device/Browser breakdowns are future work; fetching extra sets would waste
@@ -89,12 +95,13 @@ def main(argv=None):
     p.add_argument("--use-fixture", action="store_true", help="Run offline using saved fixture (no quota).")
     p.add_argument("--capture-fixture", action="store_true", help="Make ONE real API call and save a fixture.")
     p.add_argument("--no-open", action="store_true", help="Do not auto-open the HTML report.")
+    p.add_argument("--from-snapshot", action="store_true", help="Re-render today's saved snapshot (no API call).")
     args = p.parse_args(argv)
     try:
         if args.capture_fixture:
             capture_fixture()
         else:
-            run(use_fixture=args.use_fixture, open_report=not args.no_open)
+            run(use_fixture=args.use_fixture, from_snapshot=args.from_snapshot, open_report=not args.no_open)
     except ClarityAPIError as e:
         print(f"ERROR: {e}", file=sys.stderr)
         sys.exit(1)

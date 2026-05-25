@@ -3,63 +3,227 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Clarity Triage â€” {{ date }}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarity Triage - {{ date }}</title>
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
-  h1 { border-bottom: 2px solid #eee; padding-bottom: .3rem; }
-  h2 { margin-top: 2rem; }
-  table { border-collapse: collapse; width: 100%; margin: .5rem 0; }
-  th, td { border: 1px solid #ddd; padding: .4rem .6rem; text-align: left; }
-  th { background: #f5f5f5; }
-  td.num, th.num { text-align: right; }
-  .badge-new { background: #d32f2f; color: #fff; border-radius: 4px; padding: 0 .4rem; font-size: .8rem; }
-  .spike { color: #b26a00; }
-  .muted { color: #777; font-style: italic; }
-  code { background: #f3f3f3; padding: .1rem .3rem; border-radius: 3px; }
+  :root{
+    --bg:#0b1020; --panel:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e7eaf0;
+    --brand:#6d5efc; --brand2:#22d3ee;
+    --ok:#16a34a; --okbg:#eafaf0; --warn:#d97706; --warnbg:#fef6e7; --crit:#dc2626; --critbg:#fdecec;
+    --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#f5f6fa;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1140px;margin:0 auto;padding:28px 22px 60px}
+  a{color:var(--brand);text-decoration:none}
+  svg{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.13em}
+
+  /* header */
+  .hero{background:linear-gradient(120deg,#171a3a,#2b2566 55%,#0e7490);color:#fff;border-radius:18px;
+    padding:26px 28px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .hero h1{margin:0;font-size:26px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+  .hero .sub{margin-top:6px;color:#c9d2ff;font-size:14px}
+  .hero .pill{position:absolute;top:22px;right:24px;background:rgba(255,255,255,.14);
+    padding:6px 12px;border-radius:999px;font-size:12.5px;color:#eef2ff}
+
+  /* KPI cards */
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:18px 0}
+  @media(max-width:880px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+  .kpi{padding:16px 16px 14px}
+  .kpi .top{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12.5px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+  .kpi .ic{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;font-size:16px}
+  .kpi .val{font-size:30px;font-weight:750;letter-spacing:-.02em;margin-top:10px}
+  .kpi .meta{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .i-sessions{background:#eef0ff;color:#6d5efc}
+  .i-bug{background:var(--critbg);color:var(--crit)}
+  .i-rage{background:var(--warnbg);color:var(--warn)}
+  .i-dead{background:#eef0ff;color:#4f46e5}
+  .i-quick{background:#e8f7fb;color:#0891b2}
+
+  /* section */
+  section{margin-top:26px}
+  h2{font-size:17px;margin:0 0 12px;display:flex;align-items:center;gap:9px;letter-spacing:-.01em}
+  h2 .hint{font-weight:500;font-size:12.5px;color:var(--muted)}
+
+  /* what changed */
+  .alert{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:13px;border:1px solid var(--line);margin-bottom:10px;background:#fff;box-shadow:var(--shadow)}
+  .alert .ic{font-size:18px;margin-top:1px}
+  .alert.green{background:var(--okbg);border-color:#bdeccb;color:#14532d}
+  .alert.gray{background:#f4f6fa;color:var(--muted)}
+  .alert.crit{background:var(--critbg);border-color:#f6c9c9}
+  .alert.warn{background:var(--warnbg);border-color:#f3dcae}
+  .alert b{font-weight:700}
+
+  /* priority list */
+  .prio{padding:6px}
+  .prow{display:grid;grid-template-columns:26px 1fr auto;gap:12px;align-items:center;padding:12px 12px;border-radius:12px}
+  .prow+.prow{border-top:1px solid var(--line)}
+  .rank{font-weight:750;color:var(--muted);text-align:center}
+  .purl{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;word-break:break-all}
+  .chips{margin-top:7px;display:flex;flex-wrap:wrap;gap:6px}
+  .chip{font-size:11.5px;padding:3px 8px;border-radius:999px;border:1px solid transparent;font-weight:600;white-space:nowrap}
+  .chip.ok{background:var(--okbg);color:#15803d;border-color:#cdeed7}
+  .chip.warn{background:var(--warnbg);color:#b45309;border-color:#f0d9a8}
+  .chip.crit{background:var(--critbg);color:#b91c1c;border-color:#f3c2c2}
+  .score{display:grid;justify-items:end;gap:4px}
+  .score .num{font-weight:750;font-size:18px}
+  .score .lab{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+
+  /* tables */
+  table{border-collapse:separate;border-spacing:0;width:100%}
+  thead th{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:left;padding:10px 14px;border-bottom:1px solid var(--line)}
+  tbody td{padding:11px 14px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:middle}
+  tbody tr:last-child td{border-bottom:0}
+  th.num,td.num{text-align:right}
+  .url{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;word-break:break-all}
+  .count{font-weight:700;font-size:15px}
+  .bar{position:relative;height:8px;border-radius:999px;background:#eef1f6;min-width:90px}
+  .bar>span{position:absolute;left:0;top:0;bottom:0;border-radius:999px}
+  .bar.ok>span{background:var(--ok)} .bar.warn>span{background:var(--warn)} .bar.crit>span{background:var(--crit)}
+  .pctwrap{display:flex;align-items:center;gap:9px}
+  .pctnum{font-weight:600;min-width:48px;text-align:right;font-size:12.5px}
+  .pctnum.ok{color:var(--ok)} .pctnum.warn{color:var(--warn)} .pctnum.crit{color:var(--crit)}
+  .watch{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:9px;background:var(--brand);color:#fff;font-size:12.5px;font-weight:600;white-space:nowrap}
+  .watch:hover{filter:brightness(1.06)}
+  .watch.ghost{background:#fff;color:var(--brand);border:1px solid #d9d7fb}
+  .empty{padding:18px;color:var(--muted);font-size:13.5px}
+
+  .legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin:10px 2px 0}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  footer{margin-top:34px;color:var(--muted);font-size:12.5px;line-height:1.6;border-top:1px solid var(--line);padding-top:16px}
+  .pad{padding:6px 6px 10px}
 </style>
 </head>
 <body>
-  <h1>Clarity Triage â€” {{ date }}</h1>
-  <p><strong>Total sessions:</strong> {{ total_sessions }}</p>
+{% macro ic(name) %}{% if name=='bug' %}<svg viewBox="0 0 24 24"><path d="m8 2 1.88 1.88M14.12 3.88 16 2M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9M6.53 9C4.6 8.8 3 7.1 3 5M6 13H2M3 21c0-2.1 1.7-3.9 3.8-4M20.97 5c0 2.1-1.6 3.8-3.5 4M22 13h-4M17.2 17c2.1.1 3.8 1.9 3.8 4"/></svg>{% elif name=='rage' %}<svg viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>{% elif name=='dead' %}<svg viewBox="0 0 24 24"><path d="M12.586 12.586 19 19"/><path d="M3.688 3.037a.497.497 0 0 0-.651.651l6.5 15.999a.501.501 0 0 0 .947-.062l1.569-6.083a2 2 0 0 1 1.448-1.479l6.124-1.579a.5.5 0 0 0 .063-.947z"/></svg>{% elif name=='quick' %}<svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 5 5v0a5 5 0 0 1-5 5h-3"/></svg>{% elif name=='users' %}<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>{% elif name=='alert' %}<svg viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg>{% elif name=='check' %}<svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>{% elif name=='play' %}<svg viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></svg>{% elif name=='flame' %}<svg viewBox="0 0 24 24"><path d="M12 2c1 3 4 5 4 9a4 4 0 0 1-8 0c0-1 .5-2 1-2.5"/></svg>{% elif name=='target' %}<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>{% endif %}{% endmacro %}
 
-  <h2>ðŸ”´ What changed</h2>
-  {% if not anomalies.has_baseline %}
-    <p class="muted">No baseline yet â€” anomaly detection activates after a few daily runs.</p>
-  {% elif not anomalies.spikes and not anomalies.new_errors %}
-    <p class="muted">No spikes or new script errors vs. baseline. ðŸŽ‰</p>
-  {% else %}
-    <ul>
+{% macro watchbtn(label) %}{% if recordings_url %}<a class="watch" href="{{ recordings_url }}" target="_blank" rel="noopener" title="Open Clarity recordings, then filter to: {{ label }}">{{ ic('play') }} Watch</a>{% endif %}{% endmacro %}
+
+{% macro mtable(title, icon, rows, vlabel, hint) %}
+<section>
+  <h2>{{ ic(icon) }} {{ title }} {% if hint %}<span class="hint">{{ hint }}</span>{% endif %}</h2>
+  <div class="card">
+  {% if not rows %}<div class="empty">No {{ title|lower }} recorded. Nice.</div>{% else %}
+    <table>
+      <thead><tr><th>Page</th><th class="num">{{ vlabel }}</th><th>% of sessions</th><th class="num">Sessions</th><th></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td><span class="url">{{ r.label }}</span></td>
+          <td class="num"><span class="count">{{ r.value|int }}</span></td>
+          <td>
+            <div class="pctwrap">
+              <div class="bar {{ r.severity }}"><span style="width: {{ [r.pct, 100]|min }}%"></span></div>
+              <span class="pctnum {{ r.severity }}">{{ r.pct }}%</span>
+            </div>
+          </td>
+          <td class="num">{{ r.sessions|int }}</td>
+          <td class="num">{{ watchbtn(r.label) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+  </div>
+</section>
+{% endmacro %}
+
+<div class="wrap">
+
+  <div class="hero">
+    <div class="pill">Generated {{ generated_at }}</div>
+    <h1>{{ ic('target') }} Clarity Triage</h1>
+    <div class="sub">{{ date }} &middot; {{ total_sessions }} sessions analyzed{% if recordings_url %} &middot; <a style="color:#c9d2ff" href="{{ recordings_url }}" target="_blank" rel="noopener">Open recordings &rarr;</a>{% endif %}</div>
+  </div>
+
+  <div class="kpis">
+    <div class="card kpi">
+      <div class="top"><span class="ic i-sessions">{{ ic('users') }}</span> Sessions</div>
+      <div class="val">{{ total_sessions }}</div>
+      <div class="meta">total in window</div>
+    </div>
+    <div class="card kpi">
+      <div class="top"><span class="ic i-bug">{{ ic('bug') }}</span> Script errors</div>
+      <div class="val">{{ kpis.script_errors.total }}</div>
+      <div class="meta">{{ kpis.script_errors.pages }} pages affected</div>
+    </div>
+    <div class="card kpi">
+      <div class="top"><span class="ic i-rage">{{ ic('rage') }}</span> Rage clicks</div>
+      <div class="val">{{ kpis.rage_clicks.total }}</div>
+      <div class="meta">{{ kpis.rage_clicks.pages }} pages affected</div>
+    </div>
+    <div class="card kpi">
+      <div class="top"><span class="ic i-dead">{{ ic('dead') }}</span> Dead clicks</div>
+      <div class="val">{{ kpis.dead_clicks.total }}</div>
+      <div class="meta">{{ kpis.dead_clicks.pages }} pages affected</div>
+    </div>
+    <div class="card kpi">
+      <div class="top"><span class="ic i-quick">{{ ic('quick') }}</span> Quickbacks</div>
+      <div class="val">{{ kpis.quickbacks.total }}</div>
+      <div class="meta">{{ kpis.quickbacks.pages }} pages affected</div>
+    </div>
+  </div>
+
+  <section>
+    <h2>{{ ic('alert') }} What changed <span class="hint">vs. baseline</span></h2>
+    {% if not anomalies.has_baseline %}
+      <div class="alert gray"><span class="ic">{{ ic('alert') }}</span><div>No baseline yet &mdash; spike &amp; new-error detection activates after a few daily runs build history.</div></div>
+    {% elif not anomalies.spikes and not anomalies.new_errors %}
+      <div class="alert green"><span class="ic">{{ ic('check') }}</span><div>No spikes or new script errors vs. baseline. All clear.</div></div>
+    {% else %}
       {% for e in anomalies.new_errors %}
-        <li><span class="badge-new">NEW</span> script errors on <code>{{ e.label }}</code> â€” {{ e.script_errors|int }}</li>
+        <div class="alert crit"><span class="ic">{{ ic('bug') }}</span><div><b>NEW script errors</b> on <span class="url">{{ e.label }}</span> &mdash; {{ e.script_errors|int }} sessions</div></div>
       {% endfor %}
       {% for s in anomalies.spikes %}
-        <li class="spike">ðŸ“ˆ {{ s.metric }} spike on <code>{{ s.label }}</code> â€” {{ s.current|int }} (baseline {{ s.baseline }})</li>
+        <div class="alert warn"><span class="ic">{{ ic('flame') }}</span><div><b>{{ s.metric }} spike</b> on <span class="url">{{ s.label }}</span> &mdash; {{ s.current|int }} now (baseline {{ s.baseline }})</div></div>
       {% endfor %}
-    </ul>
-  {% endif %}
-
-  {% macro mtable(title, rows, vlabel) %}
-    <h2>{{ title }}</h2>
-    {% if not rows %}<p class="muted">None.</p>{% else %}
-    <table><thead><tr><th>Page</th><th class="num">{{ vlabel }}</th><th class="num">% sessions</th><th class="num">Sessions</th></tr></thead>
-    <tbody>
-    {% for r in rows %}<tr><td><code>{{ r.label }}</code></td><td class="num">{{ r.value|int }}</td><td class="num">{{ r.pct }}%</td><td class="num">{{ r.sessions|int }}</td></tr>{% endfor %}
-    </tbody></table>
     {% endif %}
-  {% endmacro %}
+  </section>
 
-  {{ mtable("ðŸž Script errors", script_errors, "Errors") }}
-  {{ mtable("ðŸ˜¡ Rage clicks", rage_clicks, "Rage") }}
-  {{ mtable("ðŸ‘† Dead clicks", dead_clicks, "Dead") }}
-  {{ mtable("â†©ï¸ Quickbacks", quickbacks, "Quickbacks") }}
+  <section>
+    <h2>{{ ic('target') }} Top priority pages <span class="hint">ranked by weighted severity</span></h2>
+    <div class="card prio">
+      {% if not worst_pages %}<div class="empty">No issues detected.</div>{% endif %}
+      {% for r in worst_pages %}
+      <div class="prow">
+        <div class="rank">{{ loop.index }}</div>
+        <div>
+          <div class="purl">{{ r.label }}</div>
+          <div class="chips">
+            {% for is in r.issues %}<span class="chip {{ is.severity }}">{{ is.name }} {{ is.count }} ({{ is.pct }}%)</span>{% endfor %}
+            <span class="chip ok">{{ r.sessions }} sessions</span>
+          </div>
+        </div>
+        <div class="score">
+          <span class="num">{{ "%.0f"|format(r.score) }}</span>
+          <span class="lab">score</span>
+          {{ watchbtn(r.label) }}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--crit)"></i>&ge;20% of sessions</span>
+      <span><i style="background:var(--warn)"></i>5&ndash;20%</span>
+      <span><i style="background:var(--ok)"></i>&lt;5%</span>
+    </div>
+  </section>
 
-  <h2>ðŸ“Š Worst pages overall</h2>
-  <table><thead><tr><th>Page</th><th class="num">Score</th><th class="num">Rate/100</th><th class="num">Sessions</th></tr></thead>
-  <tbody>
-  {% for r in worst_pages %}<tr><td><code>{{ r.label }}</code></td><td class="num">{{ "%.0f"|format(r.score) }}</td><td class="num">{{ r.rate_per_100 }}</td><td class="num">{{ r.metrics.sessions|int }}</td></tr>{% endfor %}
-  </tbody></table>
+  {{ mtable("Script errors", "bug", script_errors, "Errors", "JavaScript errors = real bugs to fix") }}
+  {{ mtable("Rage clicks", "rage", rage_clicks, "Rage", "repeated frustrated clicking") }}
+  {{ mtable("Dead clicks", "dead", dead_clicks, "Dead", "clicks that did nothing") }}
+  {{ mtable("Quickbacks", "quick", quickbacks, "Quickbacks", "instant bounces back") }}
 
-  {% if dashboard_url %}<hr><p>Review recordings in <a href="{{ dashboard_url }}">Clarity</a>.</p>{% endif %}
+  <footer>
+    <b>How to use:</b> Each row's <b>Watch</b> button opens your Clarity recordings &mdash; then apply the
+    <i>Visited URL</i> filter for that page plus the matching issue (Advanced &rarr; JavaScript errors / Dead clicks / Rage clicks) to see the exact sessions and error details.
+    Clarity's API exposes aggregate counts only, not the recordings themselves.<br>
+    Data is the last 1&ndash;3 days (UTC); spike detection needs a few days of history to warm up.
+  </footer>
+
+</div>
 </body>
 </html>
-
