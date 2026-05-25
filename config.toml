@@ -1,0 +1,27 @@
+[clarity]
+num_days = 1
+# Each inner list is one API request's dimensions (max 3 each). Keep total requests <= 10/day.
+dimension_sets = [
+  ["URL"],
+  ["URL", "Device"],
+  ["Browser", "OS"],
+]
+# Paste your Clarity project dashboard URL here for deep links, e.g.
+# https://clarity.microsoft.com/projects/view/<projectId>/dashboard
+dashboard_url = ""
+
+[weights]
+script_errors = 5
+error_clicks = 4
+rage_clicks = 3
+dead_clicks = 2
+quickbacks = 1
+excessive_scroll = 0.5
+
+[anomaly]
+baseline_days = 7
+spike_multiplier = 3.0
+spike_floor = 5
+
+[report]
+top_n = 15
