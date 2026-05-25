@@ -1,49 +1,59 @@
 import { useState } from "react";
-import reactLogo from "./assets/react.svg";
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 
 function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
+  const [result, setResult] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
+  async function getQuota() {
+    setLoading(true);
+    setError(null);
+    setResult(null);
+    try {
+      const response = await invoke<object>("sidecar_call", {
+        cmd: { cmd: "get_quota" },
+      });
+      setResult(JSON.stringify(response, null, 2));
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
     <main className="container">
-      <h1>Welcome to Tauri + React</h1>
+      <h1>cbdoo Clarity Triage</h1>
+      <p>Phase 1 — end-to-end IPC smoke test</p>
 
       <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
+        <button onClick={getQuota} disabled={loading}>
+          {loading ? "Loading…" : "Get Quota"}
+        </button>
       </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
 
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
+      {error && (
+        <p style={{ color: "red" }}>
+          <strong>Error:</strong> {error}
+        </p>
+      )}
+
+      {result && (
+        <pre
+          style={{
+            textAlign: "left",
+            background: "#1a1a1a",
+            color: "#e0e0e0",
+            padding: "1rem",
+            borderRadius: "6px",
+            marginTop: "1rem",
+          }}
+        >
+          {result}
+        </pre>
+      )}
     </main>
   );
 }
