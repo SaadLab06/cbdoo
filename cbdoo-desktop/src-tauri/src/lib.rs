@@ -2,15 +2,41 @@ use serde_json::Value;
 use tauri_plugin_shell::ShellExt;
 use tauri_plugin_shell::process::CommandEvent;
 
+/// Resolve the data directory to inject as CBDOO_DATA_DIR.
+/// Debug builds: project root (two levels above CARGO_MANIFEST_DIR).
+/// Release builds: %APPDATA%/cbdoo-clarity (created if absent).
+fn resolve_data_dir() -> std::path::PathBuf {
+    #[cfg(debug_assertions)]
+    {
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .parent()
+            .unwrap()
+            .to_path_buf()
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        let dir = dirs::data_dir()
+            .unwrap_or_else(|| std::path::PathBuf::from("."))
+            .join("cbdoo-clarity");
+        let _ = std::fs::create_dir_all(&dir);
+        dir
+    }
+}
+
 /// Spawn the Python sidecar, write one JSON command line to its stdin,
 /// read the first stdout line, and return it as parsed JSON.
 /// This is a spawn-per-call design (acceptable for Phase 1 latency).
 #[tauri::command]
 async fn sidecar_call(app: tauri::AppHandle, cmd: Value) -> Result<Value, String> {
+    let data_dir = resolve_data_dir();
+
     let (mut rx, mut child) = app
         .shell()
         .sidecar("clarity-sidecar")
         .map_err(|e| format!("Failed to create sidecar command: {e}"))?
+        .env("CBDOO_DATA_DIR", data_dir.to_string_lossy().as_ref())
         .spawn()
         .map_err(|e| format!("Failed to spawn sidecar: {e}"))?;
 
