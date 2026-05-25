@@ -1,21 +1,21 @@
 [
-  {"metricName": "Traffic", "information": [
-    {"URL": "/checkout", "totalSessionCount": "200"},
-    {"URL": "/home", "totalSessionCount": "1500"},
-    {"URL": "/product/widget", "totalSessionCount": "640"}
-  ]},
-  {"metricName": "ScriptErrorCount", "information": [
-    {"URL": "/checkout", "scriptErrorCount": "11"},
-    {"URL": "/product/widget", "scriptErrorCount": "3"}
-  ]},
   {"metricName": "DeadClickCount", "information": [
-    {"URL": "/checkout", "deadClickCount": "27"},
-    {"URL": "/home", "deadClickCount": "4"}
+    {"sessionsCount": "200", "sessionsWithMetricPercentage": 13.5, "subTotal": "27", "Url": "https://example.com/checkout"},
+    {"sessionsCount": "1500", "sessionsWithMetricPercentage": 0.27, "subTotal": "4", "Url": "https://example.com/home"}
   ]},
   {"metricName": "RageClickCount", "information": [
-    {"URL": "/checkout", "rageClickCount": "15"}
+    {"sessionsCount": "200", "sessionsWithMetricPercentage": 7.5, "subTotal": "15", "Url": "https://example.com/checkout"}
   ]},
   {"metricName": "QuickbackClick", "information": [
-    {"URL": "/product/widget", "quickbackClick": "33"}
+    {"sessionsCount": "640", "sessionsWithMetricPercentage": 5.2, "subTotal": "33", "Url": "https://example.com/product/widget"}
+  ]},
+  {"metricName": "ScriptErrorCount", "information": [
+    {"sessionsCount": "200", "sessionsWithMetricPercentage": 5.5, "subTotal": "11", "Url": "https://example.com/checkout"},
+    {"sessionsCount": "640", "sessionsWithMetricPercentage": 0.47, "subTotal": "3", "Url": "https://example.com/product/widget"}
+  ]},
+  {"metricName": "Traffic", "information": [
+    {"totalSessionCount": "200", "Url": "https://example.com/checkout"},
+    {"totalSessionCount": "1500", "Url": "https://example.com/home"},
+    {"totalSessionCount": "640", "Url": "https://example.com/product/widget"}
   ]}
 ]

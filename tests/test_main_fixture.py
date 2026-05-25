@@ -6,8 +6,11 @@ from clarity_triage.main import run
 
 def test_run_with_fixture_writes_report(tmp_path, monkeypatch):
     # Minimal fixture
-    fixture = [{"metricName": "Traffic", "information": [{"URL": "/x", "totalSessionCount": "50"}]},
-               {"metricName": "ScriptErrorCount", "information": [{"URL": "/x", "scriptErrorCount": "9"}]}]
+    fixture = [
+        {"metricName": "Traffic", "information": [{"Url": "/x", "totalSessionCount": "50"}]},
+        {"metricName": "ScriptErrorCount", "information": [
+            {"sessionsCount": "50", "sessionsWithMetricPercentage": 18, "subTotal": "9", "Url": "/x"}]},
+    ]
     fixtures_dir = tmp_path / "data" / "fixtures"
     fixtures_dir.mkdir(parents=True)
     (fixtures_dir / "sample_response.json").write_text(json.dumps(fixture), encoding="utf-8")

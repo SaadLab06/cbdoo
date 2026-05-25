@@ -1,4 +1,4 @@
-﻿# tests/test_normalize.py
+# tests/test_normalize.py
 from clarity_triage.normalize import normalize, to_number
 
 
@@ -7,38 +7,38 @@ def test_to_number_handles_strings_and_none():
     assert to_number(45) == 45.0
     assert to_number(None) == 0.0
     assert to_number("") == 0.0
+    assert to_number("1,234") == 1234.0
 
 
-def test_normalize_joins_metrics_by_url():
+def test_normalize_real_shape_uses_subtotal_and_percentage():
     raw = [
         {"metricName": "Traffic", "information": [
-            {"URL": "/checkout", "totalSessionCount": "100"},
-            {"URL": "/home", "totalSessionCount": "500"},
+            {"Url": "/checkout", "totalSessionCount": "200"},
+            {"Url": "/home", "totalSessionCount": "1500"},
         ]},
         {"metricName": "DeadClickCount", "information": [
-            {"URL": "/checkout", "deadClickCount": "30"},
+            {"sessionsCount": "200", "sessionsWithMetricPercentage": 6, "subTotal": "12", "Url": "/checkout"},
         ]},
         {"metricName": "ScriptErrorCount", "information": [
-            {"URL": "/checkout", "scriptErrorCount": "7"},
+            {"sessionsCount": "200", "sessionsWithMetricPercentage": 4, "subTotal": "8", "Url": "/checkout"},
         ]},
     ]
-    result = normalize(raw, ["URL"])
+    r = normalize(raw, ["URL"])
+    assert r[("/checkout",)]["sessions"] == 200.0
+    assert r[("/checkout",)]["dead_clicks"] == 12.0
+    assert r[("/checkout",)]["dead_clicks_pct"] == 6.0
+    assert r[("/checkout",)]["script_errors"] == 8.0
+    assert r[("/home",)]["dead_clicks"] == 0.0
+    assert r[("/home",)]["sessions"] == 1500.0
 
-    assert result[("/checkout",)]["sessions"] == 100.0
-    assert result[("/checkout",)]["dead_clicks"] == 30.0
-    assert result[("/checkout",)]["script_errors"] == 7.0
-    # Missing metrics default to 0
-    assert result[("/home",)]["dead_clicks"] == 0.0
-    assert result[("/home",)]["sessions"] == 500.0
 
-
-def test_metric_row_with_session_count_not_mistaken_for_metric():
+def test_sessions_fall_back_to_sessionsCount_when_no_traffic_row():
     raw = [
-        {"metricName": "Traffic", "information": [{"URL": "/x", "totalSessionCount": "1000"}]},
-        {"metricName": "DeadClickCount", "information": [
-            {"URL": "/x", "totalSessionCount": "1000", "deadClickCount": "7"},
+        {"metricName": "RageClickCount", "information": [
+            {"sessionsCount": "40", "sessionsWithMetricPercentage": 10, "subTotal": "4", "Url": "/x"},
         ]},
     ]
-    result = normalize(raw, ["URL"])
-    assert result[("/x",)]["sessions"] == 1000.0
-    assert result[("/x",)]["dead_clicks"] == 7.0
+    r = normalize(raw, ["URL"])
+    assert r[("/x",)]["sessions"] == 40.0
+    assert r[("/x",)]["rage_clicks"] == 4.0
+    assert r[("/x",)]["rage_clicks_pct"] == 10.0

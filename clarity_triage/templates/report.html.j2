@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Clarity Triage — {{ date }}</title>
+<title>Clarity Triage â€” {{ date }}</title>
 <style>
   body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
   h1 { border-bottom: 2px solid #eee; padding-bottom: .3rem; }
@@ -19,21 +19,21 @@
 </style>
 </head>
 <body>
-  <h1>Clarity Triage — {{ date }}</h1>
+  <h1>Clarity Triage â€” {{ date }}</h1>
   <p><strong>Total sessions:</strong> {{ total_sessions }}</p>
 
-  <h2>🔴 What changed</h2>
+  <h2>ðŸ”´ What changed</h2>
   {% if not anomalies.has_baseline %}
-    <p class="muted">No baseline yet — anomaly detection activates after a few daily runs.</p>
+    <p class="muted">No baseline yet â€” anomaly detection activates after a few daily runs.</p>
   {% elif not anomalies.spikes and not anomalies.new_errors %}
-    <p class="muted">No spikes or new script errors vs. baseline. 🎉</p>
+    <p class="muted">No spikes or new script errors vs. baseline. ðŸŽ‰</p>
   {% else %}
     <ul>
       {% for e in anomalies.new_errors %}
-        <li><span class="badge-new">NEW</span> script errors on <code>{{ e.label }}</code> — {{ e.script_errors|int }}</li>
+        <li><span class="badge-new">NEW</span> script errors on <code>{{ e.label }}</code> â€” {{ e.script_errors|int }}</li>
       {% endfor %}
       {% for s in anomalies.spikes %}
-        <li class="spike">📈 {{ s.metric }} spike on <code>{{ s.label }}</code> — {{ s.current|int }} (baseline {{ s.baseline }})</li>
+        <li class="spike">ðŸ“ˆ {{ s.metric }} spike on <code>{{ s.label }}</code> â€” {{ s.current|int }} (baseline {{ s.baseline }})</li>
       {% endfor %}
     </ul>
   {% endif %}
@@ -41,19 +41,19 @@
   {% macro mtable(title, rows, vlabel) %}
     <h2>{{ title }}</h2>
     {% if not rows %}<p class="muted">None.</p>{% else %}
-    <table><thead><tr><th>Page</th><th class="num">{{ vlabel }}</th><th class="num">Sessions</th></tr></thead>
+    <table><thead><tr><th>Page</th><th class="num">{{ vlabel }}</th><th class="num">% sessions</th><th class="num">Sessions</th></tr></thead>
     <tbody>
-    {% for r in rows %}<tr><td><code>{{ r.label }}</code></td><td class="num">{{ r.value|int }}</td><td class="num">{{ r.sessions|int }}</td></tr>{% endfor %}
+    {% for r in rows %}<tr><td><code>{{ r.label }}</code></td><td class="num">{{ r.value|int }}</td><td class="num">{{ r.pct }}%</td><td class="num">{{ r.sessions|int }}</td></tr>{% endfor %}
     </tbody></table>
     {% endif %}
   {% endmacro %}
 
-  {{ mtable("🐞 Script errors", script_errors, "Errors") }}
-  {{ mtable("😡 Rage clicks", rage_clicks, "Rage") }}
-  {{ mtable("👆 Dead clicks", dead_clicks, "Dead") }}
-  {{ mtable("↩️ Quickbacks", quickbacks, "Quickbacks") }}
+  {{ mtable("ðŸž Script errors", script_errors, "Errors") }}
+  {{ mtable("ðŸ˜¡ Rage clicks", rage_clicks, "Rage") }}
+  {{ mtable("ðŸ‘† Dead clicks", dead_clicks, "Dead") }}
+  {{ mtable("â†©ï¸ Quickbacks", quickbacks, "Quickbacks") }}
 
-  <h2>📊 Worst pages overall</h2>
+  <h2>ðŸ“Š Worst pages overall</h2>
   <table><thead><tr><th>Page</th><th class="num">Score</th><th class="num">Rate/100</th><th class="num">Sessions</th></tr></thead>
   <tbody>
   {% for r in worst_pages %}<tr><td><code>{{ r.label }}</code></td><td class="num">{{ "%.0f"|format(r.score) }}</td><td class="num">{{ r.rate_per_100 }}</td><td class="num">{{ r.metrics.sessions|int }}</td></tr>{% endfor %}
@@ -62,3 +62,4 @@
   {% if dashboard_url %}<hr><p>Review recordings in <a href="{{ dashboard_url }}">Clarity</a>.</p>{% endif %}
 </body>
 </html>
+

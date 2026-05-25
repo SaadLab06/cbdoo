@@ -24,7 +24,7 @@ def _page_label(key: tuple) -> str:
 def _top_by_metric(metrics_by_key: dict, metric: str, n: int) -> list[dict]:
     rows = [
         {"key": k, "label": _page_label(k), "value": m.get(metric, 0),
-         "sessions": m.get("sessions", 0)}
+         "pct": m.get(f"{metric}_pct", 0), "sessions": m.get("sessions", 0)}
         for k, m in metrics_by_key.items() if m.get(metric, 0) > 0
     ]
     rows.sort(key=lambda r: r["value"], reverse=True)
@@ -74,10 +74,10 @@ def render_markdown(data: dict) -> str:
         out = [f"## {title}", ""]
         if not rows:
             out.append("_None._"); out.append(""); return out
-        out.append(f"| Page | {value_label} | Sessions |")
-        out.append("| --- | ---: | ---: |")
+        out.append(f"| Page | {value_label} | % sessions | Sessions |")
+        out.append("| --- | ---: | ---: | ---: |")
         for r in rows:
-            out.append(f"| `{r['label']}` | {int(r['value'])} | {int(r['sessions'])} |")
+            out.append(f"| `{r['label']}` | {int(r['value'])} | {r['pct']}% | {int(r['sessions'])} |")
         out.append("")
         return out
 
