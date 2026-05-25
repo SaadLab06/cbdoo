@@ -7,6 +7,7 @@ Works both as:
 """
 import io
 import json
+import os
 import sys
 from datetime import date
 from pathlib import Path
@@ -27,6 +28,9 @@ SIDECAR_VERSION = "1.0.0"
 
 
 def _state_dir() -> Path:
+    env = os.environ.get("CBDOO_DATA_DIR")
+    if env:
+        return Path(env)
     return Path.cwd()  # caller (Tauri) sets cwd to project root
 
 
@@ -71,10 +75,61 @@ def _load_snapshot(args: dict) -> dict:
     }
 
 
+def _get_report_data(args: dict) -> dict:
+    from datetime import date as _date
+    try:
+        from .analyze import detect_anomalies
+        from .report import build_report_data
+    except ImportError:
+        from analyze import detect_anomalies
+        from report import build_report_data
+
+    d_str = args.get("date") or _date.today().isoformat()
+    p = _state_dir() / "data" / "snapshots" / f"{d_str}.json"
+    if not p.exists():
+        return {"error": f"No snapshot for {d_str}", "error_code": "NOT_FOUND"}
+    raw = json.loads(p.read_text(encoding="utf-8"))
+    # load_config looks for config.toml relative to cwd; honor CBDOO_DATA_DIR by chdir for the call.
+    prev_cwd = Path.cwd()
+    try:
+        os.chdir(_state_dir())
+        cfg = load_config()
+    finally:
+        os.chdir(prev_cwd)
+    dims = cfg.dimension_sets[0] if cfg.dimension_sets else ["URL"]
+    metrics = normalize(raw, dims)
+    # No baseline yet for v1 desktop; pass empty list to keep anomalies graceful.
+    baseline = load_baseline(_state_dir() / "data" / "snapshots",
+                             before=_date.fromisoformat(d_str),
+                             days=cfg.baseline_days,
+                             dimensions=dims)
+    anomalies = detect_anomalies(metrics, baseline,
+                                 spike_multiplier=cfg.spike_multiplier,
+                                 spike_floor=cfg.spike_floor)
+    data = build_report_data(_date.fromisoformat(d_str), metrics, cfg.weights, anomalies,
+                             dashboard_url=cfg.dashboard_url, top_n=cfg.top_n)
+    # The report_data contains tuples as dict keys (("/url",)) — they must be JSON-serializable.
+    # Convert any tuple keys in worst_pages.key / anomalies.*.key to strings (single-dim URL).
+    def _stringify(items):
+        for it in items:
+            if isinstance(it.get("key"), (list, tuple)):
+                it["key"] = it["key"][0] if len(it["key"]) == 1 else list(it["key"])
+        return items
+
+    data["worst_pages"] = _stringify(data["worst_pages"])
+    for k in ("script_errors", "dead_clicks", "rage_clicks", "quickbacks"):
+        data[k] = _stringify(data[k])
+    if data.get("anomalies"):
+        data["anomalies"]["spikes"] = _stringify(data["anomalies"].get("spikes", []))
+        data["anomalies"]["new_errors"] = _stringify(data["anomalies"].get("new_errors", []))
+    return data
+
+
 _HANDLERS = {
     "get_quota": _get_quota,
     "list_snapshots": _list_snapshots,
     "load_snapshot": _load_snapshot,
+    "get_report_data": _get_report_data,
     "version": lambda _: {"version": SIDECAR_VERSION},
 }
 
