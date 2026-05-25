@@ -46,3 +46,31 @@ def test_data_dir_env_var_overrides_cwd(tmp_path, monkeypatch):
     monkeypatch.setenv("CBDOO_DATA_DIR", str(tmp_path))
     result = handle_command({"cmd": "list_snapshots"})
     assert any(s["date"] == "2026-05-25" for s in result["snapshots"])
+
+
+def test_update_config_writes_token_and_dashboard_url(tmp_path, monkeypatch):
+    (tmp_path / "config.toml").write_text(
+        '[clarity]\nnum_days=1\ndimension_sets=[["URL"]]\ndashboard_url=""\n'
+        '[weights]\n[anomaly]\n[report]\ntop_n=15\n')
+    (tmp_path / ".env").write_text("CLARITY_TOKEN=old-token\n")
+    monkeypatch.setenv("CBDOO_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("CLARITY_TOKEN", "old-token")
+    result = handle_command({"cmd": "update_config",
+                             "clarity_token": "new-token",
+                             "dashboard_url": "https://clarity.microsoft.com/projects/view/xx/dashboard"})
+    assert result.get("ok") is True
+    env_content = (tmp_path / ".env").read_text()
+    assert "CLARITY_TOKEN=new-token" in env_content
+    cfg_content = (tmp_path / "config.toml").read_text()
+    assert 'dashboard_url = "https://clarity.microsoft.com/projects/view/xx/dashboard"' in cfg_content
+
+
+def test_update_config_blocks_javascript_url(tmp_path, monkeypatch):
+    (tmp_path / "config.toml").write_text('[clarity]\ndashboard_url=""\n[weights]\n[anomaly]\n[report]\n')
+    (tmp_path / ".env").write_text("CLARITY_TOKEN=t\n")
+    monkeypatch.setenv("CBDOO_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("CLARITY_TOKEN", "t")
+    result = handle_command({"cmd": "update_config",
+                             "clarity_token": "t",
+                             "dashboard_url": "javascript:alert(1)"})
+    assert "error" in result

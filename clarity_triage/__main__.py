@@ -125,11 +125,67 @@ def _get_report_data(args: dict) -> dict:
     return data
 
 
+def _update_config(args: dict) -> dict:
+    """Update CLARITY_TOKEN in .env and dashboard_url in config.toml.
+
+    Validates dashboard_url scheme (must be http/https or empty).
+    Rewrites only the affected lines; preserves all other content and formatting.
+    """
+    import re as _re
+    from urllib.parse import urlparse as _urlparse
+
+    token = args.get("clarity_token", "")
+    url = args.get("dashboard_url", "")
+
+    # Validate URL scheme
+    if url:
+        parsed = _urlparse(url)
+        if parsed.scheme not in ("http", "https", ""):
+            return {"error": f"Invalid dashboard_url scheme: {parsed.scheme!r}. Must be http or https.",
+                    "error_code": "INVALID_URL"}
+
+    state = _state_dir()
+
+    # --- Update .env: rewrite CLARITY_TOKEN line, preserve other keys ---
+    env_path = state / ".env"
+    if env_path.exists():
+        lines = env_path.read_text(encoding="utf-8").splitlines(keepends=True)
+        new_lines = []
+        found = False
+        for line in lines:
+            if line.startswith("CLARITY_TOKEN="):
+                new_lines.append(f"CLARITY_TOKEN={token}\n")
+                found = True
+            else:
+                new_lines.append(line)
+        if not found:
+            new_lines.append(f"CLARITY_TOKEN={token}\n")
+        env_path.write_text("".join(new_lines), encoding="utf-8")
+    else:
+        env_path.write_text(f"CLARITY_TOKEN={token}\n", encoding="utf-8")
+
+    # --- Update config.toml: replace only the dashboard_url = "..." line ---
+    cfg_path = state / "config.toml"
+    if cfg_path.exists():
+        cfg_text = cfg_path.read_text(encoding="utf-8")
+        # Replace existing dashboard_url line (with or without spaces around =)
+        new_cfg = _re.sub(
+            r'^dashboard_url\s*=\s*"[^"]*"',
+            f'dashboard_url = "{url}"',
+            cfg_text,
+            flags=_re.MULTILINE,
+        )
+        cfg_path.write_text(new_cfg, encoding="utf-8")
+
+    return {"ok": True}
+
+
 _HANDLERS = {
     "get_quota": _get_quota,
     "list_snapshots": _list_snapshots,
     "load_snapshot": _load_snapshot,
     "get_report_data": _get_report_data,
+    "update_config": _update_config,
     "version": lambda _: {"version": SIDECAR_VERSION},
 }
 
