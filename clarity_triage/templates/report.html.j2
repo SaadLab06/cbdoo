@@ -1,0 +1,64 @@
+{# clarity_triage/templates/report.html.j2 #}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clarity Triage — {{ date }}</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+  h1 { border-bottom: 2px solid #eee; padding-bottom: .3rem; }
+  h2 { margin-top: 2rem; }
+  table { border-collapse: collapse; width: 100%; margin: .5rem 0; }
+  th, td { border: 1px solid #ddd; padding: .4rem .6rem; text-align: left; }
+  th { background: #f5f5f5; }
+  td.num, th.num { text-align: right; }
+  .badge-new { background: #d32f2f; color: #fff; border-radius: 4px; padding: 0 .4rem; font-size: .8rem; }
+  .spike { color: #b26a00; }
+  .muted { color: #777; font-style: italic; }
+  code { background: #f3f3f3; padding: .1rem .3rem; border-radius: 3px; }
+</style>
+</head>
+<body>
+  <h1>Clarity Triage — {{ date }}</h1>
+  <p><strong>Total sessions:</strong> {{ total_sessions }}</p>
+
+  <h2>🔴 What changed</h2>
+  {% if not anomalies.has_baseline %}
+    <p class="muted">No baseline yet — anomaly detection activates after a few daily runs.</p>
+  {% elif not anomalies.spikes and not anomalies.new_errors %}
+    <p class="muted">No spikes or new script errors vs. baseline. 🎉</p>
+  {% else %}
+    <ul>
+      {% for e in anomalies.new_errors %}
+        <li><span class="badge-new">NEW</span> script errors on <code>{{ e.label }}</code> — {{ e.script_errors|int }}</li>
+      {% endfor %}
+      {% for s in anomalies.spikes %}
+        <li class="spike">📈 {{ s.metric }} spike on <code>{{ s.label }}</code> — {{ s.current|int }} (baseline {{ s.baseline }})</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  {% macro mtable(title, rows, vlabel) %}
+    <h2>{{ title }}</h2>
+    {% if not rows %}<p class="muted">None.</p>{% else %}
+    <table><thead><tr><th>Page</th><th class="num">{{ vlabel }}</th><th class="num">Sessions</th></tr></thead>
+    <tbody>
+    {% for r in rows %}<tr><td><code>{{ r.label }}</code></td><td class="num">{{ r.value|int }}</td><td class="num">{{ r.sessions|int }}</td></tr>{% endfor %}
+    </tbody></table>
+    {% endif %}
+  {% endmacro %}
+
+  {{ mtable("🐞 Script errors", script_errors, "Errors") }}
+  {{ mtable("😡 Rage clicks", rage_clicks, "Rage") }}
+  {{ mtable("👆 Dead clicks", dead_clicks, "Dead") }}
+  {{ mtable("↩️ Quickbacks", quickbacks, "Quickbacks") }}
+
+  <h2>📊 Worst pages overall</h2>
+  <table><thead><tr><th>Page</th><th class="num">Score</th><th class="num">Rate/100</th><th class="num">Sessions</th></tr></thead>
+  <tbody>
+  {% for r in worst_pages %}<tr><td><code>{{ r.label }}</code></td><td class="num">{{ "%.0f"|format(r.score) }}</td><td class="num">{{ r.rate_per_100 }}</td><td class="num">{{ r.metrics.sessions|int }}</td></tr>{% endfor %}
+  </tbody></table>
+
+  {% if dashboard_url %}<hr><p>Review recordings in <a href="{{ dashboard_url }}">Clarity</a>.</p>{% endif %}
+</body>
+</html>
